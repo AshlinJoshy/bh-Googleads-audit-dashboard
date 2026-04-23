@@ -1,0 +1,14 @@
+# Copy this file to google-ads.yaml and fill in your credentials.
+# DO NOT commit google-ads.yaml to version control (it is in .gitignore).
+#
+# How to get credentials:
+# 1. Go to https://developers.google.com/google-ads/api/docs/first-call/overview
+# 2. Create OAuth2 credentials in Google Cloud Console
+# 3. Apply for a developer token in Google Ads manager account
+# 4. Run: python -m google.ads.googleads.oauth2 to generate the refresh token
+
+developer_token: "YOUR_DEVELOPER_TOKEN"
+client_id:       "YOUR_CLIENT_ID.apps.googleusercontent.com"
+client_secret:   "YOUR_CLIENT_SECRET"
+refresh_token:   "YOUR_REFRESH_TOKEN"
+login_customer_id: "YOUR_MCC_CUSTOMER_ID"   # Manager account ID (digits only, no dashes)

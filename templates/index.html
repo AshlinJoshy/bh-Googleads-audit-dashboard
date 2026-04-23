@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BH Google Ads Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <!-- Plotly for rich charts -->
+  <script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+  <!-- Flatpickr date picker -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <!-- Tom Select for campaign multi-select -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/css/tom-select.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/tom-select@2.3.1/dist/js/tom-select.complete.min.js"></script>
+</head>
+<body>
+
+<!-- ── Sidebar ─────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <span class="brand-icon">📊</span>
+    <span class="brand-text">BH Ads Audit</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="#overview"      class="nav-item active" data-section="overview">
+      <span class="nav-icon">🏠</span> Overview
+    </a>
+    <a href="#categories"    class="nav-item" data-section="categories">
+      <span class="nav-icon">🗂️</span> Categories
+    </a>
+    <a href="#venn"          class="nav-item" data-section="venn">
+      <span class="nav-icon">⭕</span> Venn / Overlap
+    </a>
+    <a href="#campaigns"     class="nav-item" data-section="campaigns">
+      <span class="nav-icon">📣</span> Campaigns
+    </a>
+    <a href="#keywords"      class="nav-item" data-section="keywords">
+      <span class="nav-icon">🔑</span> Keywords
+    </a>
+    <a href="#search-terms"  class="nav-item" data-section="search-terms">
+      <span class="nav-icon">🔍</span> Search Terms
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div id="data-source-badge" class="badge-demo">Demo Data</div>
+    <button id="btn-upload" class="btn-secondary small">⬆ Upload CSV</button>
+  </div>
+</aside>
+
+<!-- ── Main ────────────────────────────────────────────────── -->
+<main class="main">
+
+  <!-- Header / Filters -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1 class="page-title" id="section-title">Overview</h1>
+    </div>
+    <div class="topbar-filters">
+      <div class="filter-group">
+        <label>Date Range</label>
+        <input id="date-range" type="text" class="filter-input" placeholder="Apr 2026" readonly />
+      </div>
+      <div class="filter-group" style="min-width:260px">
+        <label>Campaigns</label>
+        <select id="campaign-select" multiple placeholder="All campaigns…"></select>
+      </div>
+      <div class="filter-group">
+        <label>&nbsp;</label>
+        <button id="btn-refresh" class="btn-primary">↻ Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p>Fetching data…</p>
+  </div>
+
+  <!-- Upload modal -->
+  <div id="upload-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h2>Upload Google Ads CSV</h2>
+      <p>Export a <strong>Keywords</strong> or <strong>Search Terms</strong> report from Google Ads and upload it here.</p>
+      <div id="drop-zone" class="drop-zone">
+        <span>Drag &amp; drop CSV here, or click to browse</span>
+        <input type="file" id="file-input" accept=".csv" />
+      </div>
+      <div id="upload-status"></div>
+      <div class="modal-actions">
+        <button id="btn-upload-cancel" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section: Overview ─────────────────────────────────── -->
+  <section id="section-overview" class="section active">
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid" id="kpi-cards">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Spend</div>
+        <div class="kpi-value" id="kpi-spend">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Clicks</div>
+        <div class="kpi-value" id="kpi-clicks">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Impressions</div>
+        <div class="kpi-value" id="kpi-impressions">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg CTR</div>
+        <div class="kpi-value" id="kpi-ctr">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Avg CPC</div>
+        <div class="kpi-value" id="kpi-cpc">—</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Conversions</div>
+        <div class="kpi-value" id="kpi-conversions">—</div>
+      </div>
+    </div>
+
+    <!-- Charts Row 1 -->
+    <div class="chart-row">
+      <div class="chart-card wide">
+        <h3>Spend by Category</h3>
+        <div id="chart-spend-donut" class="chart-container"></div>
+      </div>
+      <div class="chart-card wide">
+        <h3>Clicks by Category</h3>
+        <div id="chart-clicks-donut" class="chart-container"></div>
+      </div>
+    </div>
+
+    <!-- Charts Row 2 -->
+    <div class="chart-row">
+      <div class="chart-card full">
+        <h3>Category Performance — Spend vs Clicks vs Conversions</h3>
+        <div id="chart-bubble" class="chart-container tall"></div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ── Section: Categories ───────────────────────────────── -->
+  <section id="section-categories" class="section">
+    <div class="chart-row">
+      <div class="chart-card full">
+        <h3>Spend Distribution — Treemap by Category &amp; Keyword</h3>
+        <div id="chart-treemap" class="chart-container tall"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card full">
+        <h3>Category Spend vs Clicks (Bar)</h3>
+        <div id="chart-category-bar" class="chart-container"></div>
+      </div>
+    </div>
+    <!-- Category cards -->
+    <div class="category-cards" id="category-cards"></div>
+  </section>
+
+  <!-- ── Section: Venn / Overlap ───────────────────────────── -->
+  <section id="section-venn" class="section">
+    <div class="chart-row">
+      <div class="chart-card full">
+        <h3>Keyword Category Overlap — Chord Diagram (Spend Flow)</h3>
+        <p class="chart-subtitle">
+          Ribbons show how much spend comes from keywords matching <em>multiple</em> categories simultaneously
+          (e.g. "buy off plan apartment" counts for both Buyers and Off Plan).
+        </p>
+        <div id="chart-chord" class="chart-container tall-xl"></div>
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card full">
+        <h3>Multi-Category Keywords</h3>
+        <p class="chart-subtitle">Keywords that match more than one intent category.</p>
+        <div id="overlap-table-wrap">
+          <table class="data-table" id="overlap-table">
+            <thead>
+              <tr>
+                <th>Keyword</th>
+                <th>Categories</th>
+                <th>Campaign</th>
+                <th class="num">Spend</th>
+                <th class="num">Clicks</th>
+              </tr>
+            </thead>
+            <tbody id="overlap-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Section: Campaigns ────────────────────────────────── -->
+  <section id="section-campaigns" class="section">
+    <div class="chart-row">
+      <div class="chart-card full">
+        <h3>Campaign Spend</h3>
+        <div id="chart-campaign-bar" class="chart-container"></div>
+      </div>
+    </div>
+    <div class="chart-card full">
+      <h3>Campaign × Category Heatmap — Spend</h3>
+      <div id="chart-heatmap" class="chart-container tall"></div>
+    </div>
+    <div class="chart-card full" style="margin-top:1.5rem">
+      <h3>Campaigns Table</h3>
+      <table class="data-table" id="campaigns-table">
+        <thead>
+          <tr>
+            <th>Campaign</th>
+            <th class="num">Spend</th>
+            <th class="num">Clicks</th>
+            <th class="num">Impressions</th>
+            <th class="num">CTR</th>
+            <th class="num">Conversions</th>
+          </tr>
+        </thead>
+        <tbody id="campaigns-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ── Section: Keywords ─────────────────────────────────── -->
+  <section id="section-keywords" class="section">
+    <div class="table-toolbar">
+      <input type="text" id="kw-search" class="filter-input" placeholder="Filter keywords…" />
+      <select id="kw-cat-filter" class="filter-input small-select">
+        <option value="">All categories</option>
+      </select>
+      <span id="kw-count" class="row-count"></span>
+    </div>
+    <div class="chart-card full" style="overflow:auto">
+      <table class="data-table sortable" id="keywords-table">
+        <thead>
+          <tr>
+            <th data-col="keyword">Keyword</th>
+            <th>Category</th>
+            <th data-col="campaign">Campaign</th>
+            <th data-col="match_type">Match</th>
+            <th class="num" data-col="cost">Spend</th>
+            <th class="num" data-col="clicks">Clicks</th>
+            <th class="num" data-col="impressions">Impr.</th>
+            <th class="num" data-col="ctr">CTR %</th>
+            <th class="num" data-col="cpc">CPC</th>
+            <th class="num" data-col="conversions">Conv.</th>
+          </tr>
+        </thead>
+        <tbody id="keywords-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="kw-pagination"></div>
+  </section>
+
+  <!-- ── Section: Search Terms ─────────────────────────────── -->
+  <section id="section-search-terms" class="section">
+    <div class="table-toolbar">
+      <input type="text" id="st-search" class="filter-input" placeholder="Filter search terms…" />
+      <select id="st-cat-filter" class="filter-input small-select">
+        <option value="">All categories</option>
+      </select>
+      <span id="st-count" class="row-count"></span>
+    </div>
+    <div class="chart-card full" style="overflow:auto">
+      <table class="data-table sortable" id="search-terms-table">
+        <thead>
+          <tr>
+            <th data-col="keyword">Search Term</th>
+            <th>Category</th>
+            <th data-col="campaign">Campaign</th>
+            <th class="num" data-col="cost">Spend</th>
+            <th class="num" data-col="clicks">Clicks</th>
+            <th class="num" data-col="impressions">Impr.</th>
+            <th class="num" data-col="ctr">CTR %</th>
+            <th class="num" data-col="cpc">CPC</th>
+            <th class="num" data-col="conversions">Conv.</th>
+          </tr>
+        </thead>
+        <tbody id="search-terms-tbody"></tbody>
+      </table>
+    </div>
+    <div class="pagination" id="st-pagination"></div>
+  </section>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
